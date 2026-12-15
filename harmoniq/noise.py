@@ -42,6 +42,7 @@ class NoiseModel:
 
     @property
     def is_ideal(self) -> bool:
+        """Cierto si no hay ningún canal activo."""
         return not (self.depolarizing_single or self.depolarizing_two
                     or self.dephasing or self.amplitude_damping or self.readout_error)
 
@@ -53,6 +54,7 @@ class NoiseModel:
 
     @classmethod
     def ideal(cls) -> "NoiseModel":
+        """Modelo sin ruido: la evolución queda exacta."""
         return cls()
 
     @classmethod

@@ -33,19 +33,22 @@ class QuantumCircuit:
 
     @property
     def gates(self) -> list[Gate]:
+        """Las compuertas en el orden en que se aplicaron, sin su posición en la rejilla."""
         return [p.gate for p in self.placed_gates]
 
     @property
     def depth(self) -> int:
+        """Profundidad: columnas que ocupa el circuito, no cuántas compuertas tiene."""
         return max(self._next_column) if self._next_column else 0
 
     @property
     def has_measurements(self) -> bool:
+        """Cierto si el circuito mide algo. Si no, `run` medirá todos los cúbits por ti."""
         return bool(self.measurements)
 
     @property
     def gate_counts(self) -> tuple[int, int]:
-        """(compuertas de un cúbit, compuertas de varios)."""
+        """Cuántas compuertas de un cúbit y de varios, sin contar las estructurales."""
         single = multi = 0
         for placed in self.placed_gates:
             if placed.gate.kind.is_structural:
@@ -75,24 +78,55 @@ class QuantumCircuit:
 
     # --- Un cúbit ------------------------------------------------------------
 
-    def i(self, q: int): return self._apply(GateKind.I, [q])
-    def x(self, q: int): return self._apply(GateKind.X, [q])
-    def y(self, q: int): return self._apply(GateKind.Y, [q])
-    def z(self, q: int): return self._apply(GateKind.Z, [q])
-    def h(self, q: int): return self._apply(GateKind.H, [q])
-    def s(self, q: int): return self._apply(GateKind.S, [q])
-    def sdg(self, q: int): return self._apply(GateKind.SDG, [q])
-    def t(self, q: int): return self._apply(GateKind.T, [q])
-    def tdg(self, q: int): return self._apply(GateKind.TDG, [q])
-    def sx(self, q: int): return self._apply(GateKind.SX, [q])
-    def sxdg(self, q: int): return self._apply(GateKind.SXDG, [q])
+    def i(self, q: int):
+        """Identidad: no cambia el estado. Sirve para reservar un lugar en la rejilla."""
+        return self._apply(GateKind.I, [q])
+    def x(self, q: int):
+        """Intercambia |0> y |1>: la NOT cuántica."""
+        return self._apply(GateKind.X, [q])
+    def y(self, q: int):
+        """Media vuelta alrededor de Y: invierte el cúbit y le suma una fase de i."""
+        return self._apply(GateKind.Y, [q])
+    def z(self, q: int):
+        """Cambia el signo de |1> y deja |0> intacto."""
+        return self._apply(GateKind.Z, [q])
+    def h(self, q: int):
+        """Hadamard: abre la superposición pareja entre |0> y |1>."""
+        return self._apply(GateKind.H, [q])
+    def s(self, q: int):
+        """Cuarto de vuelta de fase: multiplica |1> por i."""
+        return self._apply(GateKind.S, [q])
+    def sdg(self, q: int):
+        """La inversa de `s`: multiplica |1> por -i."""
+        return self._apply(GateKind.SDG, [q])
+    def t(self, q: int):
+        """Octavo de vuelta de fase: multiplica |1> por exp(i pi/4)."""
+        return self._apply(GateKind.T, [q])
+    def tdg(self, q: int):
+        """La inversa de `t`."""
+        return self._apply(GateKind.TDG, [q])
+    def sx(self, q: int):
+        """Raíz cuadrada de `x`: aplicarla dos veces equivale a una `x`."""
+        return self._apply(GateKind.SX, [q])
+    def sxdg(self, q: int):
+        """La inversa de `sx`."""
+        return self._apply(GateKind.SXDG, [q])
 
-    def rx(self, q: int, theta: float): return self._apply(GateKind.RX, [q], angles=[theta])
-    def ry(self, q: int, theta: float): return self._apply(GateKind.RY, [q], angles=[theta])
-    def rz(self, q: int, theta: float): return self._apply(GateKind.RZ, [q], angles=[theta])
-    def phase(self, q: int, lam: float): return self._apply(GateKind.P, [q], angles=[lam])
+    def rx(self, q: int, theta: float):
+        """Gira theta radianes alrededor del eje X."""
+        return self._apply(GateKind.RX, [q], angles=[theta])
+    def ry(self, q: int, theta: float):
+        """Gira theta radianes alrededor del eje Y: mueve probabilidad sin fases complejas."""
+        return self._apply(GateKind.RY, [q], angles=[theta])
+    def rz(self, q: int, theta: float):
+        """Gira theta radianes alrededor del eje Z: solo cambia la fase."""
+        return self._apply(GateKind.RZ, [q], angles=[theta])
+    def phase(self, q: int, lam: float):
+        """Suma la fase lam a |1> y deja |0> intacto."""
+        return self._apply(GateKind.P, [q], angles=[lam])
 
     def u(self, q: int, theta: float, phi: float, lam: float):
+        """La compuerta general de un cúbit: cualquier rotación, en tres ángulos."""
         return self._apply(GateKind.U, [q], angles=[theta, phi, lam])
 
     def h_all(self) -> "QuantumCircuit":
@@ -104,35 +138,49 @@ class QuantumCircuit:
     # --- Varios cúbits --------------------------------------------------------
 
     def cx(self, control: int, target: int):
+        """NOT controlada: invierte `target` solo si `control` vale 1."""
         return self._apply(GateKind.CX, [target], controls=[control])
 
     def cz(self, control: int, target: int):
+        """Cambia el signo solo cuando los dos cúbits valen 1."""
         return self._apply(GateKind.Z, [target], controls=[control])
 
     def swap(self, a: int, b: int):
+        """Intercambia el estado de dos cúbits."""
         return self._apply(GateKind.SWAP, [a, b])
 
     def rxx(self, a: int, b: int, theta: float):
+        """Rotación conjunta XX: la interacción nativa entre dos iones atrapados."""
         return self._apply(GateKind.RXX, [a, b], angles=[theta])
 
     def rzz(self, a: int, b: int, theta: float):
+        """Rotación conjunta ZZ: acumula fase según la paridad de los dos cúbits."""
         return self._apply(GateKind.RZZ, [a, b], angles=[theta])
 
     def ccx(self, c1: int, c2: int, target: int):
+        """Toffoli: invierte `target` solo si los dos controles valen 1."""
         return self._apply(GateKind.CCX, [target], controls=[c1, c2])
 
     def cphase(self, control: int, target: int, lam: float):
+        """Aplica la fase lam solo cuando los dos cúbits valen 1."""
         return self._apply(GateKind.P, [target], controls=[control], angles=[lam])
 
     def controlled(self, kind: GateKind, controls, target: int, angles=()):
+        """Versión controlada de cualquier compuerta: de aquí salen `cx`, `ccx` y `cphase`."""
         return self._apply(kind, [target], controls=controls, angles=angles)
 
     # --- Estructura y medición ------------------------------------------------
 
-    def barrier(self): return self._apply(GateKind.BARRIER, [])
-    def reset(self, q: int): return self._apply(GateKind.RESET, [q])
+    def barrier(self):
+        """Separador: no cambia el estado, impide reordenar y se dibuja en el diagrama."""
+        return self._apply(GateKind.BARRIER, [])
+
+    def reset(self, q: int):
+        """Devuelve el cúbit a |0> a media ejecución."""
+        return self._apply(GateKind.RESET, [q])
 
     def measure(self, qubit: int, into: int) -> "QuantumCircuit":
+        """Mide un cúbit hacia un bit clásico concreto."""
         if not 0 <= qubit < self.qubit_count:
             raise IndexError(f"Cúbit {qubit} fuera de rango")
         if into < 0:
@@ -212,6 +260,7 @@ class QuantumCircuit:
 
     @classmethod
     def ghz(cls, qubits: int) -> "QuantumCircuit":
+        """Estado GHZ: todos los cúbits salen en 0, o todos en 1, nunca mezclados."""
         if qubits < 2:
             raise ValueError("GHZ necesita al menos 2 cúbits")
         c = cls(qubits, name=f"GHZ-{qubits}").h(0)
@@ -221,10 +270,12 @@ class QuantumCircuit:
 
     @classmethod
     def uniform(cls, qubits: int) -> "QuantumCircuit":
+        """Superposición pareja: los 2^n estados base con la misma probabilidad."""
         return cls(qubits, name=f"Uniforme-{qubits}").h_all().measure_all()
 
     @classmethod
     def qft(cls, qubits: int, swaps: bool = True) -> "QuantumCircuit":
+        """Transformada cuántica de Fourier; `swaps` deja el resultado en orden natural."""
         c = cls(qubits, name=f"QFT-{qubits}")
         for j in range(qubits):
             c.h(j)
@@ -237,6 +288,7 @@ class QuantumCircuit:
 
     @classmethod
     def rotation(cls, theta: float) -> "QuantumCircuit":
+        """Un cúbit girado theta en Y: el circuito más chico con probabilidad ajustable."""
         return cls(1, name="RY").ry(0, theta).measure_all()
 
     # --- Presentación ---------------------------------------------------------

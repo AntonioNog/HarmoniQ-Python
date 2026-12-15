@@ -42,6 +42,7 @@ class Credential:
 
     @property
     def redacted(self) -> str:
+        """La credencial recortada, para registrarla sin exponerla."""
         if self.kind == "none":
             return "none"
         if self.kind == "api_key":
@@ -50,6 +51,7 @@ class Credential:
 
     @property
     def description(self) -> str:
+        """Nombre legible del tipo de credencial."""
         return {"none": "ninguna", "api_key": "API key", "bearer": "sesión"}[self.kind]
 
 
@@ -256,6 +258,7 @@ class HarmoniQClient:
 
     def run(self, circuit: QuantumCircuit, shots: int = 1024,
             service: str | None = None, options: RunOptions | None = None) -> RunResult:
+        """Ejecuta el circuito en el servicio y devuelve los conteos."""
         options = options or RunOptions(shots=shots, service=service)
         prepared = self._prepare(circuit, options)
         path = self._execution_path()
@@ -343,6 +346,7 @@ class HarmoniQClient:
             raise
 
     def is_credential_valid(self) -> bool:
+        """Como `validate_credential`, pero devuelve un booleano en lugar de lanzar."""
         try:
             self.validate_credential()
             return True
@@ -352,12 +356,15 @@ class HarmoniQClient:
     # --- Plataforma -----------------------------------------------------------------
 
     def account_me(self) -> dict:
+        """Datos de la cuenta dueña de la credencial."""
         return self._request("GET", "/auth/me")
 
     def credits_balance(self) -> dict:
+        """Créditos disponibles en la cuenta."""
         return self._request("GET", "/payments/credit-balance")
 
     def workspaces_list(self) -> list:
+        """Los espacios de trabajo que la credencial puede ver."""
         payload = self._request("GET", "/workspaces/")
         if isinstance(payload, list):
             return payload
@@ -367,23 +374,28 @@ class HarmoniQClient:
         return []
 
     def workspace_usage(self, workspace_id: str) -> dict:
+        """Consumo acumulado de un espacio de trabajo."""
         return self._request("GET", f"/workspaces/{workspace_id}/usage")
 
     def api_keys_list(self) -> list:
+        """Las API keys de la cuenta, sin su valor secreto."""
         payload = self._request("GET", "/api-keys")
         return payload if isinstance(payload, list) else payload.get("items", [])
 
     def api_keys_create(self, name: str, description: str | None = None,
                         workspace_id: str | None = None) -> dict:
+        """Crea una API key nueva. Su valor solo se puede leer en esta respuesta."""
         return self._request("POST", "/api-keys", body={
             "name": name, "description": description, "workspace_id": workspace_id})
 
     def circuits_save(self, circuit: QuantumCircuit, name: str,
                       description: str | None = None, is_private: bool = True) -> dict:
+        """Guarda el circuito en la plataforma y devuelve su registro."""
         return self._request("POST", "/backends/circuits",
                              body=circuit_create_body(circuit, name, description, is_private))
 
     def circuits_get(self, circuit_id: str) -> dict:
+        """Trae un circuito guardado tal como lo almacenó la plataforma."""
         return self._request("GET", f"/backends/circuits/{circuit_id}")
 
     def circuits_load(self, circuit_id: str) -> QuantumCircuit:
@@ -392,6 +404,7 @@ class HarmoniQClient:
 
     def jobs_submit(self, circuit_id: str, simulator: str,
                     options: RunOptions | None = None) -> dict:
+        """Encola un circuito ya guardado y devuelve el trabajo creado."""
         options = options or RunOptions()
         return self._request("POST", "/backends/job", body={
             "circuit_id": circuit_id, "simulator_name": simulator,

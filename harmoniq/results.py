@@ -64,10 +64,12 @@ class RunResult:
 
     @property
     def probabilities(self) -> dict[str, float]:
+        """Frecuencia relativa de cada resultado medido."""
         return self.counts.probabilities
 
     @property
     def most_likely(self) -> str | None:
+        """El resultado más frecuente de la ejecución."""
         return self.counts.most_likely
 
     def __str__(self) -> str:

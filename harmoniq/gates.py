@@ -91,10 +91,12 @@ class Gate:
 
     @property
     def qubits(self) -> tuple[int, ...]:
+        """Todos los cúbits que toca: primero los objetivos, después los controles."""
         return self.targets + self.controls
 
     @property
     def angle(self) -> float | None:
+        """El primer ángulo, o None si la compuerta no lleva ninguno."""
         return self.angles[0] if self.angles else None
 
 

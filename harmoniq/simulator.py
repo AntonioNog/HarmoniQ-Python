@@ -60,6 +60,7 @@ def gate_matrix(gate) -> np.ndarray | None:
 
 
 def label(index: int, width: int) -> str:
+    """El índice de un estado base como cadena de bits de ancho fijo."""
     return format(index, "b").zfill(width)
 
 
@@ -72,18 +73,22 @@ class Statevector:
 
     @property
     def probabilities(self) -> np.ndarray:
+        """Probabilidad de cada estado base, en el orden del índice."""
         return np.abs(self.amplitudes) ** 2
 
     def amplitude(self, basis_state: str) -> complex | None:
+        """Amplitud compleja de un estado base; None si la cadena no mide lo que el circuito."""
         if len(basis_state) != self.qubit_count:
             return None
         return complex(self.amplitudes[int(basis_state, 2)])
 
     def probability(self, basis_state: str) -> float:
+        """Probabilidad de leer exactamente esa cadena de bits."""
         amp = self.amplitude(basis_state)
         return float(abs(amp) ** 2) if amp is not None else 0.0
 
     def probability_of_one(self, qubit: int) -> float:
+        """Probabilidad de que ese cúbit salga 1, sin importar los demás."""
         mask = 1 << (self.qubit_count - 1 - qubit)
         idx = np.arange(len(self.amplitudes))
         return float(np.sum(self.probabilities[(idx & mask) != 0]))
@@ -101,9 +106,11 @@ class Statevector:
 
     @property
     def norm(self) -> float:
+        """Suma de todas las probabilidades: vale 1 salvo error numérico."""
         return float(np.sum(self.probabilities))
 
     def significant_amplitudes(self, threshold: float = 1e-9) -> dict[str, complex]:
+        """Solo las amplitudes con peso por encima del umbral: lo que de verdad se ve."""
         return {label(i, self.qubit_count): complex(a)
                 for i, a in enumerate(self.amplitudes)
                 if abs(a) ** 2 > threshold}
@@ -124,13 +131,16 @@ class DensityMatrix:
 
     @property
     def dimension(self) -> int:
+        """Lado de la matriz: 2 elevado al número de cúbits."""
         return 1 << self.qubit_count
 
     @property
     def probabilities(self) -> np.ndarray:
+        """La diagonal: la probabilidad de cada estado base."""
         return np.real(np.diag(self.elements))
 
     def probability(self, basis_state: str) -> float:
+        """Probabilidad de leer esa cadena de bits."""
         if len(basis_state) != self.qubit_count:
             return 0.0
         index = int(basis_state, 2)
@@ -138,6 +148,7 @@ class DensityMatrix:
 
     @property
     def trace(self) -> float:
+        """Traza de la matriz: vale 1 si el estado está bien normalizado."""
         return float(np.real(np.trace(self.elements)))
 
     @property
@@ -146,14 +157,17 @@ class DensityMatrix:
         return float(np.sum(np.abs(self.elements) ** 2))
 
     def is_pure(self, tolerance: float = 1e-9) -> bool:
+        """Cierto si no hay mezcla: la pureza vale 1 dentro de la tolerancia."""
         return abs(self.purity - 1) < tolerance
 
     def probability_of_one(self, qubit: int) -> float:
+        """Probabilidad de que ese cúbit salga 1, sin importar los demás."""
         mask = 1 << (self.qubit_count - 1 - qubit)
         idx = np.arange(self.dimension)
         return float(np.sum(self.probabilities[(idx & mask) != 0]))
 
     def bloch(self, qubit: int) -> tuple[float, float, float]:
+        """Vector de Bloch del cúbit; se acorta con el ruido y con el entrelazamiento."""
         mask = 1 << (self.qubit_count - 1 - qubit)
         idx = np.arange(self.dimension)
         low = idx[(idx & mask) == 0]
@@ -186,10 +200,12 @@ class LocalSimulator:
     # --- Estado -------------------------------------------------------------
 
     def statevector(self, circuit) -> Statevector:
+        """Evoluciona el circuito sin ruido y devuelve el estado puro."""
         self._check(circuit, self.MAX_QUBITS)
         return Statevector(self._evolve_state(circuit), circuit.qubit_count)
 
     def density_matrix(self, circuit, noise: NoiseModel) -> DensityMatrix:
+        """Evoluciona con ruido: exacto, pero la memoria crece al cuadrado."""
         self._check(circuit, self.MAX_NOISY_QUBITS)
         return DensityMatrix(self._evolve_density(circuit, noise), circuit.qubit_count)
 
@@ -407,6 +423,7 @@ class LocalSimulator:
 
     def sample(self, probabilities, circuit, shots: int,
                readout_error: float = 0.0) -> Counts:
+        """Sortea los disparos a partir de las probabilidades, con error de lectura opcional."""
         qubit_for_bit: dict[int, int] = {}
         for measurement in circuit.measurements:
             for qubit, bit in zip(measurement.qubits, measurement.classical_bits):

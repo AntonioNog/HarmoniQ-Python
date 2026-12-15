@@ -35,33 +35,40 @@ class Counts(Mapping):
 
     @property
     def values_dict(self) -> dict[str, int]:
+        """Los conteos como diccionario corriente."""
         return dict(self._values)
 
     @property
     def total(self) -> int:
+        """Disparos contados en total."""
         return sum(self._values.values())
 
     @property
     def outcomes(self) -> list[str]:
+        """Las cadenas de bits que sí aparecieron."""
         return list(self._values)
 
     @property
     def width(self) -> int:
+        """Cuántos bits trae cada resultado."""
         return max((len(k) for k in self._values), default=0)
 
     @property
     def probabilities(self) -> dict[str, float]:
+        """Frecuencia relativa de cada resultado."""
         total = self.total
         if total == 0:
             return {}
         return {k: v / total for k, v in self._values.items()}
 
     def probability(self, outcome: str) -> float:
+        """Frecuencia relativa de un resultado; 0 si no salió nunca."""
         total = self.total
         return self[outcome] / total if total else 0.0
 
     @property
     def most_likely(self) -> str | None:
+        """El resultado más frecuente; None si no hubo ninguno."""
         if not self._values:
             return None
         return max(sorted(self._values), key=lambda k: self._values[k])
@@ -76,6 +83,7 @@ class Counts(Mapping):
     # --- Análisis --------------------------------------------------------------
 
     def bit(self, index: int, outcome: str) -> int | None:
+        """El valor (0 o 1) de una posición dentro de un resultado; None si no aplica."""
         if not 0 <= index < len(outcome):
             return None
         char = outcome[index]
@@ -123,6 +131,7 @@ class Counts(Mapping):
     # --- Presentación -----------------------------------------------------------
 
     def histogram(self, width: int = 32) -> str:
+        """Histograma de barras en texto, de mayor a menor frecuencia."""
         if not self._values:
             return "(sin resultados)"
         rows = self.ranked

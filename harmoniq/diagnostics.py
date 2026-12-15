@@ -12,6 +12,8 @@ from .simulator import LocalSimulator, label
 
 @dataclass
 class Check:
+    """El resultado de una revisión del diagnóstico."""
+
     name: str
     passed: bool
     detail: str
@@ -21,29 +23,36 @@ class Check:
 
     @property
     def symbol(self) -> str:
+        """El signo con que aparece en el reporte: ✓, ✗ o –."""
         return "–" if self.skipped else ("✓" if self.passed else "✗")
 
 
 @dataclass
 class Diagnostics:
+    """El informe completo: backend, credencial y todas las revisiones."""
+
     backend: str
     credential: str
     checks: list[Check] = field(default_factory=list)
 
     @property
     def all_passed(self) -> bool:
+        """Cierto si ninguna revisión falló; las omitidas no cuentan."""
         return all(c.passed or c.skipped for c in self.checks)
 
     @property
     def failures(self) -> list[Check]:
+        """Las revisiones que fallaron, sin contar las omitidas."""
         return [c for c in self.checks if not c.passed and not c.skipped]
 
     @property
     def critical_failures(self) -> list[Check]:
+        """Las fallas que invalidan usar la librería contra ese backend."""
         return [c for c in self.failures if c.critical]
 
     @property
     def report(self) -> str:
+        """El informe completo, ya formateado para imprimirlo."""
         from . import __version__
         lines = [f"┌─ Diagnóstico de HarmoniQ {__version__}",
                  f"│  backend      {self.backend}",

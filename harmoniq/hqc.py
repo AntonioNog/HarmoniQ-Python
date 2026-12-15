@@ -38,6 +38,7 @@ class HqcError(HarmoniQError):
 
     @property
     def hint(self) -> str:
+        """Qué revisar para corregir el archivo."""
         return "revisa esa posición del archivo contra la especificación de HQC"
 
 

@@ -23,6 +23,8 @@ SYMBOLS = {"success": "✓", "failure": "✗", "warning": "!", "neutral": "·"}
 
 @dataclass
 class LogEvent:
+    """Un suceso del registro: nivel, categoría, mensaje y detalles alineados."""
+
     level: LogLevel
     category: str
     message: str
@@ -35,6 +37,7 @@ class LogHandler:
     """Destino de los mensajes. Implementa el tuyo para tu sistema."""
 
     def log(self, event: LogEvent) -> None:  # pragma: no cover - interfaz
+        """Recibe un suceso. Este es el método que implementa tu destino."""
         raise NotImplementedError
 
 
@@ -49,6 +52,7 @@ class ConsoleLogger(LogHandler):
         self.stream = stream or sys.stdout
 
     def log(self, event: LogEvent) -> None:
+        """Imprime el suceso si su nivel entra en el configurado."""
         if self.level == LogLevel.SILENT or event.level > self.level:
             return
         head = self.prefix
@@ -67,6 +71,7 @@ class SilentLogger(LogHandler):
     """No imprime nada."""
 
     def log(self, event: LogEvent) -> None:
+        """Descarta el suceso."""
         pass
 
 
@@ -78,33 +83,40 @@ class MemoryLogger(LogHandler):
         self.events: list[LogEvent] = []
 
     def log(self, event: LogEvent) -> None:
+        """Guarda el suceso en `events` si su nivel entra en el configurado."""
         if self.level == LogLevel.SILENT or event.level > self.level:
             return
         self.events.append(event)
 
     def clear(self) -> None:
+        """Vacía los sucesos guardados."""
         self.events.clear()
 
 
 # --- Atajos -------------------------------------------------------------------
 
 def success(logger, category, message, details=None, level=LogLevel.INFO):
+    """Registra algo que salió bien."""
     logger.log(LogEvent(level, category, message, "success", details or []))
 
 
 def failure(logger, category, message, details=None):
+    """Registra un fallo, siempre en nivel ERROR."""
     logger.log(LogEvent(LogLevel.ERROR, category, message, "failure", details or []))
 
 
 def warn(logger, category, message, details=None):
+    """Registra una advertencia: no detuvo nada, pero conviene mirarla."""
     logger.log(LogEvent(LogLevel.WARNING, category, message, "warning", details or []))
 
 
 def note(logger, category, message, details=None, level=LogLevel.DEBUG):
+    """Registra una nota neutra de seguimiento."""
     logger.log(LogEvent(level, category, message, "neutral", details or []))
 
 
 def format_bytes(count: int) -> str:
+    """Un tamaño en bytes como texto legible: B, KB o MB."""
     if count < 1024:
         return f"{count} B"
     kilobytes = count / 1024
@@ -114,4 +126,5 @@ def format_bytes(count: int) -> str:
 
 
 def format_duration(seconds: float) -> str:
+    """Una duración en segundos como texto legible: ms o s."""
     return f"{seconds * 1000:.0f} ms" if seconds < 1 else f"{seconds:.2f} s"
