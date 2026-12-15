@@ -5,6 +5,10 @@
   </picture>
 </p>
 
+<p align="center">
+  <a href="https://github.com/AntonioNog/HarmoniQ-Python/actions/workflows/test.yml"><img src="https://github.com/AntonioNog/HarmoniQ-Python/actions/workflows/test.yml/badge.svg" alt="Pruebas"></a>
+</p>
+
 # HarmoniQ para Python
 
 Librería de programación cuántica: construye circuitos, los valida, los dibuja,
