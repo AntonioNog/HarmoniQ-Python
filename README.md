@@ -16,42 +16,6 @@ python3 -m examples.audit
 
 Guarda el circuito en **.hqc** para editarlo como texto o en **.hqcj** para intercambiar JSON. Ambas opciones conservan las posiciones de la rejilla. No requieren OpenQASM ni un servicio remoto. La exportación OpenQASM sigue disponible para herramientas externas.
 
-## Grupos de clases con SPECULUM
-
-```python
-import harmoniq as hq
-
-circuit = hq.class_group_multiply(width=2, variant="r_plus")
-text = hq.to_hqc(circuit)
-restored = hq.from_hqc(text).circuit
-print(restored.qubit_count)  # 770
-print(hq.resources(1024))    # Resources(wires=177406, ccx=989208026)
-```
-
-Para una entrada concreta, la siguiente reducción lleva (3, 5, 4) a (2, 1, 3). El destino comienza a cero y cada palabra tiene ocho bits, con el bit menos significativo primero.
-
-```python
-import harmoniq as hq
-
-c = hq.gauss_reduction(width=3)
-src = [x >> i & 1 for x in (3, 5, 4) for i in range(8)]
-bits = src + [0] * (c.qubit_count - 24)
-out = hq.ReversiblePermutationEngine().run(c, bits)
-assert out[:24] == src and not any(out[48:])
-assert [sum(out[j+i] << i for i in range(8)) for j in (24, 32, 40)] == [2, 1, 3]
-```
-
-| Operación | Entrada | Destino XOR |
-|---|---|---|
-| `gauss_reduction(w)` | Tres palabras de w+5 bits | Tres de w+5 |
-| `class_group_multiply(w, "r_plus")` o `"v1"` | Dos formas de anchos (w,w+1,w) | Tres de 2w+5 |
-
-El término medio usa complemento a dos. El producto presupone formas primitivas reducidas del mismo discriminante negativo. Consulta el [contrato y las pruebas](https://github.com/AntonioNog/SPECULUM/tree/85783704d301adfdc649094c8d5900a80aa7e1cd). Los archivos en `harmoniq/_speculum/` proceden de ese commit, con la importación de `comun` adaptada al paquete.
-
-**Escala.** Los constructores materializan anchos de 2 a 5. Para 1024 y 2048 usa `resources(w, variant)` con `reduction`, `v1` o `r_plus`. Para recorrer puertas sin guardar el circuito usa `gate_stream`. El motor reversible admite X, CX y CCX en estados de base, sin fases, medidas ni ruido. Por puerta el coste es constante para una entrada y crece con las palabras de máquina del plano para múltiples entradas. No envíes estos circuitos al simulador de amplitudes.
-
-**Intercambio.** El lector estricto reconoce las salidas de `export_reversible` en OpenQASM 2 y 3 con un registro q y una operación por línea. Para las pruebas exhaustivas, `examples/audit.py` compara todos los hilos con la referencia. Los totales de cinco bits son 69 841 productos por variante y 55 087 reducciones.
-
 ## Instalación
 
 ```bash

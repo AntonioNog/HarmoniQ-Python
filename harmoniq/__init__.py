@@ -95,9 +95,3 @@ def local(seed: int | None = None) -> LocalSimulator:
 
 
 HarmoniQClient.diagnose = diagnose
-
-from .class_groups import (gauss_reduction, class_group_multiply,
-                           ReversiblePermutationEngine, resources,
-                           import_reversible, export_reversible, gate_stream)
-__all__ += ["gauss_reduction","class_group_multiply","ReversiblePermutationEngine",
-            "resources","import_reversible","export_reversible","gate_stream"]
