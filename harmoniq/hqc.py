@@ -243,7 +243,7 @@ class _TextReader:
     def __init__(self, text: str) -> None:
         self._lines = text.splitlines()
         self._qubits: int | None = None
-        self._clbits = 0
+        self._clbits: int | None = None
         self._name: str | None = None
         self._placed: list[PlacedGate] = []
         self._measurements: list[QubitMeasurement] = []
@@ -281,7 +281,7 @@ class _TextReader:
             raise HqcError("falta la línea 'circuit'", 1, 1)
 
         circuit = QuantumCircuit.restoring(
-            self._qubits, self._clbits or self._qubits,
+            self._qubits, self._qubits if self._clbits is None else self._clbits,
             self._placed, self._measurements, self._name,
         )
         return HqcDocument(circuit, self._run, self._noise, self._meta)
@@ -328,7 +328,8 @@ class _TextReader:
         if values["qubits"] <= 0:
             raise HqcError("el circuito necesita al menos un cúbit", index, 1)
         self._qubits = values["qubits"]
-        self._clbits = values.get("clbits", 0)
+        # Ausente vale lo mismo que qubits; cero es cero de verdad.
+        self._clbits = values.get("clbits")
 
     def _read_meta(self, rest: str, index: int) -> None:
         if self._meta:

@@ -1,20 +1,22 @@
-# HarmoniQ · Python
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/encabezado-oscuro.png">
+    <img src="assets/encabezado-claro.png" alt="HarmoniQ | Python" width="820">
+  </picture>
+</p>
 
-[![Pruebas](https://github.com/AntonioNog/HarmoniQ-Python/actions/workflows/test.yml/badge.svg)](https://github.com/AntonioNog/HarmoniQ-Python/actions/workflows/test.yml)
+# HarmoniQ para Python
 
-[Python](https://github.com/AntonioNog/HarmoniQ-Python) · [C++](https://github.com/AntonioNog/HarmoniQ-CPP) · [JavaScript](https://github.com/AntonioNog/HarmoniQ-JavaScript) · [Swift](https://github.com/AntonioNog/HarmoniQ-Swift)
+Librería de programación cuántica: construye circuitos, los valida, los dibuja,
+los simula en tu máquina, los guarda en HQC, los ejecuta en un backend y
+analiza los resultados.
 
-Construye circuitos, simula ruido y guarda circuitos en HQC. Para la aritmética de grupos de clases, el motor de permutaciones conserva un bit por hilo y por entrada.
+**Trae un simulador local**, así que puedes ejecutar un circuito y ver su vector
+de estado sin red, sin credenciales y sin costo.
 
-```sh
-python3 -m pip install -e '.[dev]'
-python3 -m pytest -q
-python3 -m examples.audit
-```
-
-## Formato nativo · [HQC 1](HQC.md)
-
-Guarda el circuito en **.hqc** para editarlo como texto o en **.hqcj** para intercambiar JSON. Ambas opciones conservan las posiciones de la rejilla. No requieren OpenQASM ni un servicio remoto. La exportación OpenQASM sigue disponible para herramientas externas.
+HarmoniQ es **independiente del proveedor**. El lenguaje de circuitos no depende
+de ningún servidor. Para ejecutar en remoto se elige un `Backend`; el que viene
+listo es PlanQ.
 
 ## Instalación
 
@@ -224,11 +226,11 @@ OpenQASM se queda.
 - **Round-trip exacto.** Compuertas, controles, ángulos, mediciones y rejilla
   vuelven idénticos. Los ángulos, bit a bit: comprobado con 50 010 valores,
   subnormales y extremos incluidos.
-- **El mismo archivo en los cuatro lenguajes**, byte por byte, en las dos
+- **El mismo archivo en los cinco lenguajes**, byte por byte, en las dos
   superficies. Por eso la serialización JSON está definida en la
   especificación y no delegada a la librería del lenguaje: si se delegara,
   Python escribiría `1.0` donde JavaScript escribe `1`.
-- **Cada puerto lee el archivo de los otros tres** y lo reescribe idéntico.
+- **Cada puerto lee el archivo de los otros cuatro** y lo reescribe idéntico.
 - **Errores con línea y columna.** Un archivo mal formado nunca produce un
   circuito a medias: o sale completo, o sale un error.
 
@@ -253,7 +255,7 @@ contrato de serialización con el servidor, el viaje redondo y el mapeo de error
 - HQC no mejora la interoperabilidad y no pretende hacerlo: OpenQASM lo lee
   todo el ecosistema y eso es efecto de red. El puente a OpenQASM sigue ahí, y
   sigue siendo solo de salida: no hay lector de OpenQASM en ninguno de los
-  cuatro puertos.
+  cinco puertos.
 - Los ángulos parametrizados por nombre (`ry q0 angle=theta`) están reservados
   para HQC 2. La versión 1 los rechaza; no están implementados y no se simula
   que lo estén.

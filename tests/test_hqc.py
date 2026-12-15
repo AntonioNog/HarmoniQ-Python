@@ -295,3 +295,21 @@ def test_json_rechaza_compuerta_desconocida():
     with pytest.raises(HqcError):
         from_hqc_json('{"harmoniq": 1, "circuit": {"qubits": 1, "gates": ['
                       '{"kind": "turbo", "targets": [0]}]}}')
+
+
+@pytest.mark.parametrize("clbits", [0, 1, 3])
+def test_clbits_cero_es_cero(clbits):
+    """Regresión: el lector confundía 'clbits ausente' con 'clbits 0'."""
+    circuit = hq.QuantumCircuit(3, clbits=clbits)
+    circuit.x(0)
+    text = to_hqc(circuit)
+    assert from_hqc(text).circuit.clbit_count == clbits
+    assert to_hqc(from_hqc(text).circuit) == text
+    data = to_hqc_json(circuit)
+    assert from_hqc_json(data).circuit.clbit_count == clbits
+    assert to_hqc_json(from_hqc_json(data).circuit) == data
+
+
+def test_clbits_ausente_vale_qubits():
+    text = "harmoniq 1\ncircuit qubits 3\n\nx       q0 @0,0\n"
+    assert from_hqc(text).circuit.clbit_count == 3
