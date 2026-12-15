@@ -4,7 +4,7 @@
 
 [Python](https://github.com/AntonioNog/HarmoniQ-Python) · [C++](https://github.com/AntonioNog/HarmoniQ-CPP) · [JavaScript](https://github.com/AntonioNog/HarmoniQ-JavaScript) · [Swift](https://github.com/AntonioNog/HarmoniQ-Swift)
 
-Construye circuitos, simula ruido y exporta OpenQASM. Para la aritmética de grupos de clases, el motor de permutaciones conserva un bit por hilo y por entrada.
+Construye circuitos, simula ruido y guarda circuitos en HQC. Para la aritmética de grupos de clases, el motor de permutaciones conserva un bit por hilo y por entrada.
 
 ```sh
 python3 -m pip install -e '.[dev]'
@@ -12,14 +12,18 @@ python3 -m pytest -q
 python3 -m examples.audit
 ```
 
+## Formato nativo · [HQC 1](HQC.md)
+
+Guarda el circuito en **.hqc** para editarlo como texto o en **.hqcj** para intercambiar JSON. Ambas opciones conservan las posiciones de la rejilla. No requieren OpenQASM ni un servicio remoto. La exportación OpenQASM sigue disponible para herramientas externas.
+
 ## Grupos de clases con SPECULUM
 
 ```python
 import harmoniq as hq
 
 circuit = hq.class_group_multiply(width=2, variant="r_plus")
-qasm = hq.export_reversible(circuit, version=3)
-restored = hq.import_reversible(qasm)
+text = hq.to_hqc(circuit)
+restored = hq.from_hqc(text).circuit
 print(restored.qubit_count)  # 770
 print(hq.resources(1024))    # Resources(wires=177406, ccx=989208026)
 ```
@@ -48,7 +52,7 @@ El término medio usa complemento a dos. El producto presupone formas primitivas
 
 **Intercambio.** El lector estricto reconoce las salidas de `export_reversible` en OpenQASM 2 y 3 con un registro q y una operación por línea. Para las pruebas exhaustivas, `examples/audit.py` compara todos los hilos con la referencia. Los totales de cinco bits son 69 841 productos por variante y 55 087 reducciones.
 
-## Uso con el cliente remoto
+## Instalación
 
 ```bash
 pip install -e .
@@ -198,7 +202,73 @@ Conserva la posición de cada compuerta en la rejilla. Las mediciones viajan com
 compuertas `measure`; ese formato no lleva el bit clásico de destino, así que un
 mapeo distinto del identidad no sobrevive.
 
-## OpenQASM
+## HQC, el formato nativo
+
+HQC es el formato propio de HarmoniQ para guardar, compartir y editar
+circuitos. Dos superficies del mismo modelo, las dos **sin pérdida**: texto
+(`.hqc`) para leer y editar a mano, JSON (`.hqcj`) para la web y las APIs. La
+especificación está en [HQC.md](HQC.md).
+
+```python
+text = hq.to_hqc(hq.QuantumCircuit.bell(), run=hq.RunOptions(shots=1024))
+open("bell.hqc", "w").write(text)
+```
+
+```
+harmoniq 1
+circuit "Bell" qubits 2 clbits 2
+
+h       q0 @0,0
+cx      q0 -> q1 @1,0
+measure q0 q1 -> c0 c1
+
+run shots=1024 basis=Z method=auto priority=normal
+```
+
+Y de vuelta:
+
+```python
+documento = hq.from_hqc(open("bell.hqc").read())
+documento.circuit   # el circuito, con su rejilla intacta
+documento.run       # RunOptions(shots=1024, …)
+```
+
+El JSON lleva el mismo contenido, para la plataforma y el compositor:
+
+```python
+hq.to_hqc_json(hq.QuantumCircuit.bell())   # y hq.from_hqc_json(texto)
+```
+
+### Qué carga HQC que OpenQASM 2.0 no puede
+
+| | OpenQASM 2.0 | HQC 1 |
+|---|---|---|
+| Rejilla del compositor (columna, fila) | no | sí |
+| Parámetros de ruido | no | sí |
+| Configuración de ejecución (disparos, base, servicio, semilla) | no | sí |
+| Metadatos | no | sí |
+| Vocabulario completo (`cxx`, `rccx`, `rc3x`, `cmult`, `phase_disk`, `q`) | no | sí |
+| Lectura, no solo escritura | no la implementamos | sí |
+| Ángulos que vuelven idénticos al doble original | no garantizado | sí |
+
+Lo que HQC **no** mejora es la interoperabilidad: OpenQASM lo lee todo el
+mundo y eso es efecto de red, no una propiedad del diseño. Por eso el puente a
+OpenQASM se queda.
+
+### Garantías, verificadas
+
+- **Round-trip exacto.** Compuertas, controles, ángulos, mediciones y rejilla
+  vuelven idénticos. Los ángulos, bit a bit: comprobado con 50 010 valores,
+  subnormales y extremos incluidos.
+- **El mismo archivo en los cuatro lenguajes**, byte por byte, en las dos
+  superficies. Por eso la serialización JSON está definida en la
+  especificación y no delegada a la librería del lenguaje: si se delegara,
+  Python escribiría `1.0` donde JavaScript escribe `1`.
+- **Cada puerto lee el archivo de los otros tres** y lo reescribe idéntico.
+- **Errores con línea y columna.** Un archivo mal formado nunca produce un
+  circuito a medias: o sale completo, o sale un error.
+
+## OpenQASM, como puente
 
 ```python
 print(hq.to_openqasm(hq.QuantumCircuit.bell()))
@@ -210,9 +280,24 @@ print(hq.to_openqasm(hq.QuantumCircuit.bell()))
 python -m pytest
 ```
 
-92 pruebas cubren circuitos, aritmética de resultados, OpenQASM, la física del
+126 pruebas cubren circuitos, aritmética de resultados, HQC, OpenQASM, la física del
 simulador y de los canales de ruido contrastada contra fórmulas analíticas, el
 contrato de serialización con el servidor, el viaje redondo y el mapeo de errores.
+
+## Límites, sin adornos
+
+- HQC no mejora la interoperabilidad y no pretende hacerlo: OpenQASM lo lee
+  todo el ecosistema y eso es efecto de red. El puente a OpenQASM sigue ahí, y
+  sigue siendo solo de salida: no hay lector de OpenQASM en ninguno de los
+  cuatro puertos.
+- Los ángulos parametrizados por nombre (`ry q0 angle=theta`) están reservados
+  para HQC 2. La versión 1 los rechaza; no están implementados y no se simula
+  que lo estén.
+- El simulador local es un vector de estado denso. No hay ventaja cuántica
+  aquí, es álgebra lineal, y su aleatoriedad es pseudoaleatoria, reproducible
+  con semilla, no apta para criptografía.
+- El modelo de ruido de iones atrapados es una convención de HarmoniQ,
+  calibrable, que no reproduce número por número el de ningún backend remoto.
 
 ## Autoría
 
@@ -220,8 +305,3 @@ contrato de serialización con el servidor, el viaje redondo y el mapeo de error
 
 HarmoniQ es una librería independiente. PlanQ es el backend de referencia que
 implementa, no su propietario.
-
-
-## Desarrollo y soporte
-
-Los ejemplos remotos requieren acceso al proveedor. Guarda las credenciales fuera del repositorio. Al informar un problema, incluye la versión de tu entorno, un circuito mínimo y el resultado esperado. Omite claves, tokens y datos de cuenta.

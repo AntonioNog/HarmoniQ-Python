@@ -46,7 +46,8 @@ class RepeatedQubit(CircuitError):
 class UnsupportedInQASM(CircuitError):
     def __init__(self, kind) -> None:
         super().__init__(
-            f"La compuerta {kind.value} no tiene equivalente en OpenQASM 2.0"
+            f"La compuerta {kind.value} no tiene equivalente en OpenQASM 2.0; "
+            "usa HQC, el formato nativo, que no pierde nada"
         )
 
 

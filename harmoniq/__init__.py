@@ -30,6 +30,8 @@ from .gates import Gate, GateKind, PlacedGate, QubitMeasurement
 from .logging import (ConsoleLogger, LogEvent, LogHandler, LogLevel,
                       MemoryLogger, SilentLogger)
 from .noise import NoiseModel, TrappedIonCalibration
+from .hqc import (HqcDocument, HqcError, format_angle, from_hqc, from_hqc_json,
+                  parse_angle, to_hqc, to_hqc_json)
 from .qasm import to_openqasm
 from .results import (CURIOSITY, DISCOVERY, OPPORTUNITY, CreditQuote,
                       RunOptions, RunResult)
@@ -42,6 +44,8 @@ __all__ = [
     "RunOptions", "RunResult", "CreditQuote", "CURIOSITY", "DISCOVERY", "OPPORTUNITY",
     "Diagnostics", "Check", "diagnose", "expected_outcome",
     "LogLevel", "ConsoleLogger", "SilentLogger", "MemoryLogger", "LogHandler", "LogEvent",
+    "to_hqc", "from_hqc", "to_hqc_json", "from_hqc_json", "HqcDocument", "HqcError",
+    "format_angle", "parse_angle",
     "to_openqasm", "HarmoniQError", "CircuitError", "InvalidAPIKey", "InsufficientCredits",
     "Forbidden", "NotFound", "InvalidRequest", "RateLimited", "ServerError",
     "TransportError", "MissingCredential", "MissingCircuitData", "TooManyQubits", "hint_for",
@@ -95,3 +99,5 @@ HarmoniQClient.diagnose = diagnose
 from .class_groups import (gauss_reduction, class_group_multiply,
                            ReversiblePermutationEngine, resources,
                            import_reversible, export_reversible, gate_stream)
+__all__ += ["gauss_reduction","class_group_multiply","ReversiblePermutationEngine",
+            "resources","import_reversible","export_reversible","gate_stream"]
