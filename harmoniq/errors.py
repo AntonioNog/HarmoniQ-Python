@@ -18,11 +18,15 @@ class CircuitError(HarmoniQError):
 
 
 class EmptyCircuit(CircuitError):
+    """Se pidió un circuito con cero cúbits."""
+
     def __init__(self) -> None:
         super().__init__("El circuito no tiene cúbits")
 
 
 class WrongTargetCount(CircuitError):
+    """La compuerta recibió un número de objetivos distinto del que admite."""
+
     def __init__(self, kind, expected: int, got: int) -> None:
         super().__init__(
             f"La compuerta {kind.value} espera {expected} objetivo(s) y recibió {got}"
@@ -30,6 +34,8 @@ class WrongTargetCount(CircuitError):
 
 
 class WrongAngleCount(CircuitError):
+    """La compuerta recibió un número de ángulos distinto del que admite."""
+
     def __init__(self, kind, expected: int, got: int) -> None:
         super().__init__(
             f"La compuerta {kind.value} espera {expected} ángulo(s) y recibió {got}"
@@ -37,6 +43,8 @@ class WrongAngleCount(CircuitError):
 
 
 class RepeatedQubit(CircuitError):
+    """La compuerta repite un cúbit entre objetivos y controles."""
+
     def __init__(self, kind) -> None:
         super().__init__(
             f"La compuerta {kind.value} repite un cúbit entre objetivos y controles"
@@ -44,6 +52,8 @@ class RepeatedQubit(CircuitError):
 
 
 class UnsupportedInQASM(CircuitError):
+    """La compuerta no tiene equivalente en OpenQASM 2.0; en HQC sí."""
+
     def __init__(self, kind) -> None:
         super().__init__(
             f"La compuerta {kind.value} no tiene equivalente en OpenQASM 2.0; "
@@ -52,6 +62,8 @@ class UnsupportedInQASM(CircuitError):
 
 
 class UnsupportedInSimulator(CircuitError):
+    """El simulador local todavía no implementa esa compuerta."""
+
     def __init__(self, kind) -> None:
         super().__init__(
             f"El simulador local todavía no implementa la compuerta {kind.value}"
@@ -59,6 +71,8 @@ class UnsupportedInSimulator(CircuitError):
 
 
 class TooManyQubits(CircuitError):
+    """El circuito excede los cúbits que admite el simulador local."""
+
     def __init__(self, count: int, maximum: int) -> None:
         self.count, self.maximum = count, maximum
         super().__init__(
@@ -67,6 +81,8 @@ class TooManyQubits(CircuitError):
 
 
 class MissingCircuitData(CircuitError):
+    """La respuesta del servidor no trae las compuertas del circuito."""
+
     def __init__(self) -> None:
         super().__init__(
             "La respuesta no trae las compuertas del circuito; "
@@ -77,6 +93,8 @@ class MissingCircuitData(CircuitError):
 # --- Red y credenciales ------------------------------------------------------
 
 class MissingCredential(HarmoniQError):
+    """No se dio credencial: falta connect(api_key=...) o sign_in(...)."""
+
     def __init__(self) -> None:
         super().__init__(
             "Falta credencial: usa harmoniq.connect(api_key=...) o harmoniq.sign_in(...)"
@@ -84,6 +102,8 @@ class MissingCredential(HarmoniQError):
 
 
 class InvalidAPIKey(HarmoniQError):
+    """El servidor rechazó la API key: inactiva, mal copiada o revocada."""
+
     status_code = 401
 
     def __init__(self) -> None:
@@ -91,6 +111,8 @@ class InvalidAPIKey(HarmoniQError):
 
 
 class Forbidden(HarmoniQError):
+    """La credencial es válida pero no cubre esta operación."""
+
     status_code = 403
 
     def __init__(self, detail: str | None = None) -> None:
@@ -98,6 +120,8 @@ class Forbidden(HarmoniQError):
 
 
 class InsufficientCredits(HarmoniQError):
+    """No hay saldo para ejecutar lo que se pidió."""
+
     status_code = 400
 
     def __init__(self, detail: str | None = None) -> None:
@@ -105,6 +129,8 @@ class InsufficientCredits(HarmoniQError):
 
 
 class NotFound(HarmoniQError):
+    """El recurso no existe: identificador o URL base equivocados."""
+
     status_code = 404
 
     def __init__(self, detail: str | None = None) -> None:
@@ -112,6 +138,8 @@ class NotFound(HarmoniQError):
 
 
 class InvalidRequest(HarmoniQError):
+    """El servidor rechazó el cuerpo de la petición."""
+
     status_code = 400
 
     def __init__(self, detail: str | None = None) -> None:
@@ -119,6 +147,8 @@ class InvalidRequest(HarmoniQError):
 
 
 class RateLimited(HarmoniQError):
+    """Se alcanzó el límite de peticiones; trae el tiempo de espera si el servidor lo indicó."""
+
     status_code = 429
     retryable = True
 
@@ -131,6 +161,8 @@ class RateLimited(HarmoniQError):
 
 
 class ServerError(HarmoniQError):
+    """Fallo del lado del servidor, de los que vale la pena reintentar."""
+
     retryable = True
 
     def __init__(self, status: int, detail: str | None = None) -> None:
@@ -140,12 +172,16 @@ class ServerError(HarmoniQError):
 
 
 class UnexpectedStatus(HarmoniQError):
+    """El servidor respondió con un estado que la librería no esperaba."""
+
     def __init__(self, status: int, detail: str | None = None) -> None:
         self.status_code = status
         super().__init__(detail and f"HTTP {status}: {detail}" or f"HTTP {status}")
 
 
 class TransportError(HarmoniQError):
+    """No se pudo llegar al servidor; envuelve el error de red original."""
+
     retryable = True
 
     def __init__(self, underlying: Exception) -> None:
@@ -154,6 +190,8 @@ class TransportError(HarmoniQError):
 
 
 class DecodingError(HarmoniQError):
+    """Llegó respuesta pero no se pudo interpretar: cambió de forma."""
+
     def __init__(self, detail: str) -> None:
         super().__init__(f"No se pudo leer la respuesta: {detail}")
 
