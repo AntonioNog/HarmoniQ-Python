@@ -93,11 +93,12 @@ class MissingCircuitData(CircuitError):
 # --- Red y credenciales ------------------------------------------------------
 
 class MissingCredential(HarmoniQError):
-    """No se dio credencial: falta connect(api_key=...) o sign_in(...)."""
+    """No se dio credencial: falta configure, connect o sign_in."""
 
     def __init__(self) -> None:
         super().__init__(
-            "Falta credencial: usa harmoniq.connect(api_key=...) o harmoniq.sign_in(...)"
+            "Falta credencial: usa harmoniq.configure(api_key=...), la variable "
+            "HARMONIQ_API_KEY, harmoniq.connect(api_key=...) o harmoniq.sign_in(...)"
         )
 
 

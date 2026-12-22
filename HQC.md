@@ -37,7 +37,7 @@ que la plataforma sí tiene:
 | Parámetros de ruido | no | sí |
 | Configuración de ejecución (disparos, base, servicio, semilla) | no | sí |
 | Metadatos (nombre, descripción, autor) | nombre no | sí |
-| Vocabulario completo de la plataforma (`cxx`, `rccx`, `rc3x`, `cmult`, `phase_disk`, `q`) | no | sí |
+| Vocabulario completo de la plataforma (`ecr`, `iswap`, `rzx`, `cmult`, `phase_disk`, `q`) sin descomponer | no | sí |
 | Lectura, no solo escritura | no la implementamos | sí |
 | Ángulos que vuelven idénticos al doble original | no garantizado | sí |
 
@@ -114,7 +114,11 @@ reflowearía el archivo entero y el diff dejaría de ser legible.
 Las compuertas controladas se escriben como la compuerta base más sus
 controles, tal como las guarda la plataforma: `cz(0,1)` se escribe `z q0 -> q1`
 y `cphase(0,1,θ)` se escribe `p q0 -> q1 angle=θ`. Las excepciones son `cx` y
-`cxx`, que el motor nombra así por su cuenta.
+`cxx`, que el motor nombra así por su cuenta. Lo mismo vale para `crx`, `cry`,
+`crz`, `cy`, `ch`, `csx`, `ccz` (`z q0 q1 -> q2`) y `cswap` (`swap q0 -> q1 q2`).
+
+HarmoniQ 1.1.0 añade cuatro tipos con nombre propio: `ryy`, `rzx`, `iswap` y
+`ecr`. Un lector 1.0.0 informa que no los reconoce; todo lo demás lo lee igual.
 
 `@columna,fila` es opcional al leer: si falta, la compuerta se coloca sola,
 como al construir el circuito en código. Al escribir siempre se incluye, que

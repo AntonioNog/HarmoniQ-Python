@@ -24,7 +24,7 @@ listo es PlanQ.
 ## Instalación
 
 ```bash
-pip install -e .
+pip install git+https://github.com/AntonioNog/HarmoniQ-Python.git@1.1.0
 ```
 
 Requiere Python 3.10 o superior. La única dependencia es numpy.
@@ -47,6 +47,30 @@ print(run.counts)
 `connect` valida la credencial contra el backend antes de devolverte el cliente.
 La validación **no consume créditos**.
 
+## El código del compositor
+
+Lo que la plataforma escribe en el panel de código corre tal cual con esta
+librería:
+
+```python
+import harmoniq
+from math import pi
+
+harmoniq.configure(api_key="qk_live_…")
+
+circuit = harmoniq.Circuit(qubits=2, bits=2)
+circuit.h(0)
+circuit.crx(0, 1, pi / 2)
+circuit.measure(0, 0)
+circuit.measure(1, 1)
+
+result = harmoniq.execute.circuit(circuit, shots=1024, computer="Hopper")
+print(result.counts)
+```
+
+La API key también se toma de la variable de entorno `HARMONIQ_API_KEY` si no
+llamas a `configure`. Las computadoras son Hopper, Hermann y Harriet.
+
 ## Circuitos
 
 ```python
@@ -67,7 +91,8 @@ meas: 0,1,2
 ```
 
 Compuertas: `x y z h s t sdg tdg sx sxdg i`, rotaciones `rx ry rz phase u`,
-de varios cúbits `cx cz swap rxx rzz ccx cphase`, y `controlled(...)`. Más
+de dos cúbits `cx cy cz ch csx cp crx cry crz swap rxx ryy rzz rzx iswap ecr`,
+de tres o más `ccx ccz cswap rccx rc3x`, y `controlled(...)`. Más
 `barrier`, `reset`, `measure(q, into=b)` y `measure_all()`.
 
 Listos: `QuantumCircuit.bell()`, `.ghz(n)`, `.uniform(n)`, `.qft(n)`, `.rotation(θ)`.
@@ -152,7 +177,7 @@ Niveles de `SILENT` a `TRACE`. **Las credenciales nunca se imprimen.**
 ## Diagnóstico contra tu backend
 
 ```python
-d = q.diagnose(service=hq.CURIOSITY)
+d = q.diagnose(service=hq.HOPPER)
 print(d.report)
 ```
 
@@ -216,7 +241,7 @@ hq.to_hqc_json(hq.QuantumCircuit.bell())   # y hq.from_hqc_json(texto)
 | Parámetros de ruido | no | sí |
 | Configuración de ejecución (disparos, base, servicio, semilla) | no | sí |
 | Metadatos | no | sí |
-| Vocabulario completo (`cxx`, `rccx`, `rc3x`, `cmult`, `phase_disk`, `q`) | no | sí |
+| Vocabulario completo (`ecr`, `iswap`, `rzx`, `cmult`, `phase_disk`, `q`) sin descomponer | no | sí |
 | Lectura, no solo escritura | no la implementamos | sí |
 | Ángulos que vuelven idénticos al doble original | no garantizado | sí |
 
@@ -249,9 +274,24 @@ print(hq.to_openqasm(hq.QuantumCircuit.bell()))
 python -m pytest
 ```
 
-126 pruebas cubren circuitos, aritmética de resultados, HQC, OpenQASM, la física del
+205 pruebas cubren circuitos, aritmética de resultados, HQC, OpenQASM, la física del
 simulador y de los canales de ruido contrastada contra fórmulas analíticas, el
 contrato de serialización con el servidor, el viaje redondo y el mapeo de errores.
+
+## Novedades de la 1.1.0
+
+- **Quince compuertas con método propio**: `cy ch csx crx cry crz ccz cswap ryy
+  rzx iswap ecr rccx rc3x`, y `cp` como nombre corto de `cphase`. El simulador
+  las aplica exactas, con y sin ruido.
+- **Guardar en la plataforma ya funciona**: la API exige un identificador por
+  compuerta y la 1.0.0 no lo enviaba.
+- **Se leen los circuitos del compositor con compuertas nuevas**, que la 1.0.0
+  rechazaba (`cz`, `cswap`, `iswap`…).
+- **`execute.circuit` y `configure`**: el código que escribe el compositor.
+- **OpenQASM** descompone lo que `qelib1.inc` no trae en vez de fallar.
+
+Nada de lo anterior cambia: un programa escrito para la 1.0.0 corre igual. Al
+revés, un archivo HQC con `ryy`, `rzx`, `iswap` o `ecr` necesita la 1.1.0.
 
 ## Límites, sin adornos
 

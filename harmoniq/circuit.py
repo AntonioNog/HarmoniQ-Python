@@ -125,6 +125,9 @@ class QuantumCircuit:
         """Suma la fase lam a |1> y deja |0> intacto."""
         return self._apply(GateKind.P, [q], angles=[lam])
 
+    id = i
+    p = phase
+
     def u(self, q: int, theta: float, phi: float, lam: float):
         """La compuerta general de un cúbit: cualquier rotación, en tres ángulos."""
         return self._apply(GateKind.U, [q], angles=[theta, phi, lam])
@@ -164,6 +167,64 @@ class QuantumCircuit:
     def cphase(self, control: int, target: int, lam: float):
         """Aplica la fase lam solo cuando los dos cúbits valen 1."""
         return self._apply(GateKind.P, [target], controls=[control], angles=[lam])
+
+    cp = cphase
+
+    def cy(self, control: int, target: int):
+        """Aplica `y` a `target` solo si `control` vale 1."""
+        return self._apply(GateKind.Y, [target], controls=[control])
+
+    def ch(self, control: int, target: int):
+        """Pone `target` en superposición solo si `control` vale 1."""
+        return self._apply(GateKind.H, [target], controls=[control])
+
+    def csx(self, control: int, target: int):
+        """Media inversión controlada: dos seguidas equivalen a una `cx`."""
+        return self._apply(GateKind.SX, [target], controls=[control])
+
+    def crx(self, control: int, target: int, theta: float):
+        """Gira `target` alrededor de X solo si `control` vale 1."""
+        return self._apply(GateKind.RX, [target], controls=[control], angles=[theta])
+
+    def cry(self, control: int, target: int, theta: float):
+        """Gira `target` alrededor de Y solo si `control` vale 1."""
+        return self._apply(GateKind.RY, [target], controls=[control], angles=[theta])
+
+    def crz(self, control: int, target: int, theta: float):
+        """Gira `target` alrededor de Z solo si `control` vale 1."""
+        return self._apply(GateKind.RZ, [target], controls=[control], angles=[theta])
+
+    def ccz(self, c1: int, c2: int, target: int):
+        """Cambia el signo solo cuando los tres cúbits valen 1."""
+        return self._apply(GateKind.Z, [target], controls=[c1, c2])
+
+    def cswap(self, control: int, a: int, b: int):
+        """Fredkin: intercambia `a` y `b` solo si `control` vale 1."""
+        return self._apply(GateKind.SWAP, [a, b], controls=[control])
+
+    def ryy(self, a: int, b: int, theta: float):
+        """Rotación conjunta YY: con `rxx` y `rzz` arma la interacción de Heisenberg."""
+        return self._apply(GateKind.RYY, [a, b], angles=[theta])
+
+    def rzx(self, a: int, b: int, theta: float):
+        """Gira `b` alrededor de X en un sentido u otro según el valor de `a`."""
+        return self._apply(GateKind.RZX, [a, b], angles=[theta])
+
+    def iswap(self, a: int, b: int):
+        """Intercambia dos cúbits y suma una fase i cuando son distintos."""
+        return self._apply(GateKind.ISWAP, [a, b])
+
+    def ecr(self, a: int, b: int):
+        """Resonancia cruzada con eco: una `cx` salvo giros de un cúbit."""
+        return self._apply(GateKind.ECR, [a, b])
+
+    def rccx(self, c1: int, c2: int, target: int):
+        """Toffoli con fases relativas: usa menos compuertas de dos cúbits."""
+        return self._apply(GateKind.RCCX, [target], controls=[c1, c2])
+
+    def rc3x(self, c1: int, c2: int, c3: int, target: int):
+        """La versión de `rccx` con tres controles."""
+        return self._apply(GateKind.RC3X, [target], controls=[c1, c2, c3])
 
     def controlled(self, kind: GateKind, controls, target: int, angles=()):
         """Versión controlada de cualquier compuerta: de aquí salen `cx`, `ccx` y `cphase`."""
@@ -341,3 +402,14 @@ class QuantumCircuit:
 
     def __str__(self) -> str:
         return self.diagram()
+
+
+class Circuit(QuantumCircuit):
+    """El mismo circuito, con los nombres que escribe el compositor de PlanQ.
+
+    >>> circuit = Circuit(qubits=2, bits=2)
+    """
+
+    def __init__(self, qubits: int, bits: int | None = None,
+                 name: str | None = None) -> None:
+        super().__init__(qubits, bits, name)

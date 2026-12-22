@@ -12,6 +12,11 @@ CURIOSITY = "Curiosity"
 DISCOVERY = "Discovery"
 OPPORTUNITY = "Opportunity"
 
+#: Computadoras de PlanQ, para `execute.circuit(..., computer=HOPPER)`.
+HOPPER = "Hopper"
+HERMANN = "Hermann"
+HARRIET = "Harriet"
+
 
 @dataclass
 class RunOptions:

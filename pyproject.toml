@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "harmoniq"
-version = "1.0.0"
+version = "1.1.0"
 description = "Programación cuántica en Python: circuitos, simulador local con ruido y cliente de backend"
 readme = "README.md"
 requires-python = ">=3.10"

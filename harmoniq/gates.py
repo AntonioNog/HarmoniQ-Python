@@ -31,7 +31,11 @@ class GateKind(str, Enum):
     CX = "cx"
     SWAP = "swap"
     RXX = "rxx"
+    RYY = "ryy"
     RZZ = "rzz"
+    RZX = "rzx"
+    ISWAP = "iswap"
+    ECR = "ecr"
     CCX = "cxx"
     RCCX = "rccx"
     RC3X = "rc3x"
@@ -47,7 +51,8 @@ class GateKind(str, Enum):
     @property
     def angle_count(self) -> int:
         if self in (GateKind.RX, GateKind.RY, GateKind.RZ,
-                    GateKind.P, GateKind.RXX, GateKind.RZZ):
+                    GateKind.P, GateKind.RXX, GateKind.RYY,
+                    GateKind.RZZ, GateKind.RZX):
             return 1
         if self is GateKind.U:
             return 3
@@ -65,7 +70,8 @@ class GateKind(str, Enum):
         }
         if self in single:
             return 1
-        if self in (GateKind.SWAP, GateKind.RXX, GateKind.RZZ):
+        if self in (GateKind.SWAP, GateKind.RXX, GateKind.RYY, GateKind.RZZ,
+                    GateKind.RZX, GateKind.ISWAP, GateKind.ECR):
             return 2
         return None
 
@@ -73,6 +79,35 @@ class GateKind(str, Enum):
     def is_structural(self) -> bool:
         return self in (GateKind.BARRIER, GateKind.PHASE_DISK, GateKind.Q,
                         GateKind.CONTROL, GateKind.CONDITIONAL)
+
+
+#: Nombres con los que el compositor guarda las compuertas controladas. Aquí
+#: son la compuerta base más sus controles: `cz` es una Z con un control.
+CONTROLLED_NAMES: dict[str, tuple[GateKind, int]] = {
+    "cz": (GateKind.Z, 1),
+    "cy": (GateKind.Y, 1),
+    "ch": (GateKind.H, 1),
+    "csx": (GateKind.SX, 1),
+    "cp": (GateKind.P, 1),
+    "crx": (GateKind.RX, 1),
+    "cry": (GateKind.RY, 1),
+    "crz": (GateKind.RZ, 1),
+    "ccz": (GateKind.Z, 2),
+    "cswap": (GateKind.SWAP, 1),
+}
+
+_NAME_BY_CONTROLS = {
+    (GateKind.X, 1): "cx",
+    (GateKind.X, 2): "cxx",
+    **{key: name for name, key in CONTROLLED_NAMES.items()},
+}
+
+
+def kind_from_name(name: str) -> GateKind:
+    """La compuerta que corresponde a un nombre del compositor."""
+    if name in CONTROLLED_NAMES:
+        return CONTROLLED_NAMES[name][0]
+    return GateKind(name)
 
 
 @dataclass(frozen=True)
@@ -93,6 +128,11 @@ class Gate:
     def qubits(self) -> tuple[int, ...]:
         """Todos los cúbits que toca: primero los objetivos, después los controles."""
         return self.targets + self.controls
+
+    @property
+    def platform_name(self) -> str:
+        """Nombre con el que el compositor dibuja la compuerta."""
+        return _NAME_BY_CONTROLS.get((self.kind, len(self.controls)), self.kind.value)
 
     @property
     def angle(self) -> float | None:

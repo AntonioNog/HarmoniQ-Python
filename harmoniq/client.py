@@ -6,12 +6,14 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from dataclasses import dataclass, field
 
 from . import errors as err
 from .circuit import QuantumCircuit
 from .counts import Counts
-from .gates import Gate, GateKind, PlacedGate, QubitMeasurement
+from .gates import (Gate, GateKind, PlacedGate, QubitMeasurement,
+                    kind_from_name)
 from .logging import (ConsoleLogger, LogHandler, LogLevel, failure,
                       format_bytes, format_duration, note, success, warn)
 from .results import CreditQuote, RunOptions, RunResult
@@ -90,6 +92,11 @@ def simulation_body(circuit: QuantumCircuit, options: RunOptions) -> dict:
     return body
 
 
+def _placement_ids() -> dict:
+    """La API exige identificar cada compuerta colocada."""
+    return {"id": str(uuid.uuid4()), "gate_id": str(uuid.uuid4())}
+
+
 def circuit_create_body(circuit: QuantumCircuit, name: str,
                         description: str | None = None,
                         is_private: bool = True) -> dict:
@@ -97,7 +104,8 @@ def circuit_create_body(circuit: QuantumCircuit, name: str,
     gates = []
     for placed in circuit.placed_gates:
         entry = {
-            "type": placed.gate.kind.value,
+            **_placement_ids(),
+            "type": placed.gate.platform_name,
             "column": placed.column,
             "row": placed.row,
             "qubits": {"targets": list(placed.gate.targets)},
@@ -116,8 +124,8 @@ def circuit_create_body(circuit: QuantumCircuit, name: str,
     column = circuit.depth
     for measurement in circuit.measurements:
         for qubit in measurement.qubits:
-            gates.append({"type": "measure", "column": column, "row": qubit,
-                          "qubits": {"targets": [qubit]}})
+            gates.append({**_placement_ids(), "type": "measure", "column": column,
+                          "row": qubit, "qubits": {"targets": [qubit]}})
     return {
         "name": name,
         "num_qubits": circuit.qubit_count,
@@ -139,7 +147,7 @@ def circuit_from_stored(payload: dict) -> QuantumCircuit:
     placed: list[PlacedGate] = []
     measured: list[int] = []
     for entry in gates:
-        kind = GateKind(entry["type"])
+        kind = kind_from_name(entry["type"])
         qubit_config = entry.get("qubits") or {}
         targets = tuple(qubit_config.get("targets") or ())
         if kind is GateKind.MEASURE:

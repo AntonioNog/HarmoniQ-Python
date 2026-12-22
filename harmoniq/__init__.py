@@ -14,30 +14,37 @@ viene listo es PlanQ.
 """
 from __future__ import annotations
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
-from .circuit import QuantumCircuit
+from . import execute
+from .circuit import Circuit, QuantumCircuit
 from .client import (DEFAULT_BASE_URL, PLANQ, Backend, Credential,
                      HarmoniQClient, circuit_create_body, circuit_from_stored,
                      simulation_body)
 from .counts import Counts
 from .diagnostics import Check, Diagnostics, diagnose, expected_outcome
+from .execute import configure
 from .errors import (CircuitError, Forbidden, HarmoniQError, InsufficientCredits,
                      InvalidAPIKey, InvalidRequest, MissingCircuitData,
                      MissingCredential, NotFound, RateLimited, ServerError,
                      TooManyQubits, TransportError, hint_for)
-from .gates import Gate, GateKind, PlacedGate, QubitMeasurement
+from .gates import (CONTROLLED_NAMES, Gate, GateKind, PlacedGate,
+                    QubitMeasurement, kind_from_name)
+from .expansion import expand
 from .logging import (ConsoleLogger, LogEvent, LogHandler, LogLevel,
                       MemoryLogger, SilentLogger)
 from .noise import NoiseModel, TrappedIonCalibration
 from .hqc import (HqcDocument, HqcError, format_angle, from_hqc, from_hqc_json,
                   parse_angle, to_hqc, to_hqc_json)
 from .qasm import to_openqasm
-from .results import (CURIOSITY, DISCOVERY, OPPORTUNITY, CreditQuote,
+from .results import (CURIOSITY, DISCOVERY, HARRIET, HERMANN, HOPPER,
+                      OPPORTUNITY, CreditQuote,
                       RunOptions, RunResult)
 from .simulator import DensityMatrix, LocalSimulator, Statevector
 
 __all__ = [
+    "Circuit", "configure", "execute", "expand", "CONTROLLED_NAMES", "kind_from_name",
+    "HOPPER", "HERMANN", "HARRIET",
     "QuantumCircuit", "Counts", "GateKind", "Gate", "PlacedGate", "QubitMeasurement",
     "LocalSimulator", "Statevector", "DensityMatrix", "NoiseModel", "TrappedIonCalibration",
     "HarmoniQClient", "Backend", "Credential", "PLANQ", "DEFAULT_BASE_URL",

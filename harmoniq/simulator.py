@@ -7,7 +7,8 @@ import numpy as np
 
 from .counts import Counts
 from .errors import TooManyQubits, UnsupportedInSimulator
-from .gates import GateKind
+from .expansion import expand
+from .gates import Gate, GateKind
 from .noise import NoiseModel
 
 INV_ROOT2 = 1 / math.sqrt(2)
@@ -241,8 +242,7 @@ class LocalSimulator:
         X = np.array([[0, 1], [1, 0]], dtype=complex)
         H = np.array([[INV_ROOT2, INV_ROOT2], [INV_ROOT2, -INV_ROOT2]], dtype=complex)
 
-        for placed in circuit.placed_gates:
-            gate = placed.gate
+        for gate in (g for p in circuit.placed_gates for g in expand(p.gate)):
             k = gate.kind
             if k in (GateKind.BARRIER, GateKind.PHASE_DISK, GateKind.Q,
                      GateKind.MEASURE, GateKind.CONTROL, GateKind.CONDITIONAL):
@@ -365,41 +365,42 @@ class LocalSimulator:
         dim = 1 << n
         rho = np.zeros((dim, dim), dtype=complex)
         rho[0, 0] = 1
-        X = np.array([[0, 1], [1, 0]], dtype=complex)
-        H = np.array([[INV_ROOT2, INV_ROOT2], [INV_ROOT2, -INV_ROOT2]], dtype=complex)
 
         for placed in circuit.placed_gates:
-            gate = placed.gate
-            k = gate.kind
+            k = placed.gate.kind
             if k in (GateKind.BARRIER, GateKind.PHASE_DISK, GateKind.Q,
                      GateKind.MEASURE, GateKind.CONTROL, GateKind.CONDITIONAL):
                 continue
             if k is GateKind.RESET:
-                self._reset_density(rho, n, gate.targets[0])
+                self._reset_density(rho, n, placed.gate.targets[0])
                 continue
-            if k is GateKind.SWAP:
-                self._swap_density(rho, n, gate.targets[0], gate.targets[1])
-            elif k is GateKind.RZZ:
-                self._rzz_density(rho, n, gate.targets[0], gate.targets[1], gate.angle)
-            elif k is GateKind.RXX:
-                a, b = gate.targets
-                self._apply_density(rho, H, n, a)
-                self._apply_density(rho, H, n, b)
-                self._rzz_density(rho, n, a, b, gate.angle)
-                self._apply_density(rho, H, n, a)
-                self._apply_density(rho, H, n, b)
-            elif k in (GateKind.CX, GateKind.CCX):
-                self._apply_density(rho, X, n, gate.targets[0], gate.controls)
-            else:
-                m = gate_matrix(gate)
-                if m is None:
-                    raise UnsupportedInSimulator(k)
-                self._apply_density(rho, m, n, gate.targets[0], gate.controls)
+            for gate in expand(placed.gate):
+                self._gate_density(rho, n, gate)
 
-            touched = list(gate.qubits)
+            touched = list(placed.gate.qubits)
             if touched:
                 self._apply_noise(rho, n, noise, touched, len(touched) >= 2)
         return rho
+
+    def _gate_density(self, rho, n, gate) -> None:
+        k = gate.kind
+        if k is GateKind.SWAP:
+            self._swap_density(rho, n, *gate.targets)
+        elif k is GateKind.RZZ:
+            self._rzz_density(rho, n, *gate.targets, gate.angle)
+        elif k is GateKind.RXX:
+            hadamard = gate_matrix(Gate(GateKind.H, (0,)))
+            for target in gate.targets:
+                self._apply_density(rho, hadamard, n, target)
+            self._rzz_density(rho, n, *gate.targets, gate.angle)
+            for target in gate.targets:
+                self._apply_density(rho, hadamard, n, target)
+        else:
+            m = gate_matrix(Gate(GateKind.X, (0,)) if k in (GateKind.CX, GateKind.CCX)
+                            else gate)
+            if m is None:
+                raise UnsupportedInSimulator(k)
+            self._apply_density(rho, m, n, gate.targets[0], gate.controls)
 
     def _swap_density(self, rho, n, a, b) -> None:
         ma, mb = 1 << (n - 1 - a), 1 << (n - 1 - b)

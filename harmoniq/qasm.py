@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 
 from .errors import UnsupportedInQASM
+from .expansion import expand_for_qasm
 from .gates import Gate, GateKind
 
 
@@ -71,6 +72,13 @@ def _line(gate: Gate, qreg: str) -> str:
     raise UnsupportedInQASM(gate.kind)
 
 
+def _lines(gate: Gate, qreg: str) -> list[str]:
+    parts = expand_for_qasm(gate)
+    if len(parts) == 1:
+        return [_line(gate, qreg)]
+    return [line for part in parts for line in _lines(part, qreg)]
+
+
 def to_openqasm(circuit, qreg: str = "q", creg: str = "c") -> str:
     """Exporta el circuito a OpenQASM 2.0."""
     lines = ["OPENQASM 2.0;", 'include "qelib1.inc";',
@@ -78,7 +86,7 @@ def to_openqasm(circuit, qreg: str = "q", creg: str = "c") -> str:
     if circuit.clbit_count > 0:
         lines.append(f"creg {creg}[{circuit.clbit_count}];")
     for placed in circuit.placed_gates:
-        lines.append(_line(placed.gate, qreg))
+        lines.extend(_lines(placed.gate, qreg))
     for measurement in circuit.measurements:
         for qubit, bit in zip(measurement.qubits, measurement.classical_bits):
             lines.append(f"measure {qreg}[{qubit}] -> {creg}[{bit}];")
